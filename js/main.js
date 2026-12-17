@@ -1,40 +1,38 @@
-import { EventBus } from './utils/event-bus.js';
-import { AgentData } from './agents/agent-data.js';
-import { AgentInterface } from './agents/agent-interface.js';
-import { AgentAnimation } from './agents/agent-animation.js';
-import { AgentPhysics } from './agents/agent-physics.js';
-import { AgentUI } from './agents/agent-ui.js';
-import { AgentTheme } from './agents/agent-theme.js';
-import { AgentLogger } from './agents/agent-logger.js';
+import EventBus from './agents/EventBus.js';
+import AgentData from './agents/AgentData.js';
+import AgentInterface from './agents/AgentInterface.js';
+import AgentAnimation from './agents/AgentAnimation.js';
+import AgentPhysics from './agents/AgentPhysics.js';
+import AgentUI from './agents/AgentUI.js';
+import AgentTheme from './agents/AgentTheme.js';
+import AgentLogger from './agents/AgentLogger.js';
 
 const bus = new EventBus();
 
+const agents = [];
+
 const dataAgent = new AgentData(bus);
 const physicsAgent = new AgentPhysics(bus);
-const interfaceAgent = new AgentInterface(bus, dataAgent);
+const interfaceAgent = new AgentInterface(bus);
 const animationAgent = new AgentAnimation(bus, physicsAgent);
 const uiAgent = new AgentUI(bus);
 const themeAgent = new AgentTheme(bus);
 const loggerAgent = new AgentLogger(bus);
 
-(async () => {
-  loggerAgent.init();
-  themeAgent.init();
-  physicsAgent.init();
-  interfaceAgent.init();
-  animationAgent.init();
-  uiAgent.init();
-  await dataAgent.init();
-})();
+agents.push(dataAgent, physicsAgent, interfaceAgent, animationAgent, uiAgent, themeAgent, loggerAgent);
 
-window.__LAB_APP__ = {
-  bus,
-  dispose() {
-    uiAgent.dispose();
-    animationAgent.dispose();
-    interfaceAgent.dispose();
-    dataAgent.dispose();
-    themeAgent.dispose();
-    loggerAgent.dispose();
+agents.forEach((agent) => {
+  if (typeof agent.init === 'function') {
+    agent.init();
   }
-};
+});
+
+bus.emit('theme:accent', '#32d5ff');
+
+window.addEventListener('beforeunload', () => {
+  agents.forEach((agent) => {
+    if (typeof agent.dispose === 'function') {
+      agent.dispose();
+    }
+  });
+});

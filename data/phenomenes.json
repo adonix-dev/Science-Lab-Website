@@ -24,7 +24,7 @@
     {
       "id": "stern-gerlach",
       "titre": "Spin quantique et expérience de Stern–Gerlach",
-      "resume": "Un faisceau d’atomes d’argent se sépare en deux directions distinctes dans un champ magnétique, révélant la quantification du spin.",
+      "resume": "Un faisceau d’atomes d’argent se sépare en deux directions dans un champ magnétique, révélant la quantification du spin.",
       "universitaire": "Spin s=1/2 → valeurs propres de Sz = ±ħ/2. Interaction avec ∂Bz/∂z → deux déviations.",
       "animation": "Faisceau se scindant en deux lobes. Curseur pour l’orientation de l’aimant."
     },

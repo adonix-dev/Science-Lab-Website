@@ -1,3 +1,8 @@
+function canvasWidth(container) {
+  const width = container.getBoundingClientRect?.().width || container.clientWidth || container.offsetWidth;
+  return width ? Math.max(1, Math.round(width)) : Math.max(320, Math.min(window.innerWidth || 720, 1024));
+}
+
 export default class AgentAnimation {
   constructor(bus, physics) {
     this.bus = bus;
@@ -20,7 +25,7 @@ export default class AgentAnimation {
   }
 
   loadAnimation(phenomenon) {
-    if (!this.container || !phenomenon) return;
+    if (!(this.container instanceof HTMLElement) || !phenomenon) return;
     this.destroySketch();
     const config = this.getConfig(phenomenon.id);
     if (!config) {
@@ -35,7 +40,17 @@ export default class AgentAnimation {
     const physics = this.physics;
     const state = this.state;
     const self = this;
-    this.currentSketch = new window.p5((p) => sketchFactory({ p, state, physics, bus: animationBus, config: self.currentConfig, container: self.container }));
+    if (typeof window.p5 !== 'function') {
+      this.container.innerHTML = '<p class="animation-error">Impossible de charger l’animation. Veuillez vérifier votre connexion.</p>';
+      return;
+    }
+    try {
+      this.currentSketch = new window.p5((p) => sketchFactory({ p, state, physics, bus: animationBus, config: self.currentConfig, container: self.container }), this.container);
+    } catch (error) {
+      this.container.innerHTML = '<p class="animation-error">Une erreur est survenue lors du démarrage de l’expérience.</p>';
+      console.error('[AgentAnimation] Échec de l’initialisation de p5', error);
+      return;
+    }
     this.bus.emit('animation:loaded', { id: phenomenon.id });
   }
 
@@ -69,15 +84,15 @@ export default class AgentAnimation {
           { id: 'barrierWidth', label: 'Largeur L (nm)', min: 0.05, max: 0.4, step: 0.01, value: state.barrierWidth, format: format(' nm', 2) },
         ],
         onParamChange: () => {},
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           let t = 0;
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             t += 0.01;
@@ -131,7 +146,7 @@ export default class AgentAnimation {
           }
           state.__needsUpdate = true;
         },
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           let points = [];
           let time = 0;
           const regenerate = () => {
@@ -142,13 +157,13 @@ export default class AgentAnimation {
             });
           };
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
             regenerate();
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             time += 0.01;
@@ -180,14 +195,14 @@ export default class AgentAnimation {
         controls: (state) => [
           { id: 'angle', label: 'Orientation (°)', min: -90, max: 90, step: 1, value: state.angle, format: format('°', 0) },
         ],
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             const { up, down } = physics.computeSternGerlach({ angle: state.angle });
@@ -229,14 +244,14 @@ export default class AgentAnimation {
         controls: (state) => [
           { id: 'phase', label: 'Phase Δφ (rad)', min: 0, max: Math.PI * 2, step: 0.05, value: state.phase, format: (v) => `${v.toFixed(2)} rad` },
         ],
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             p.background(12, 16, 24);
@@ -272,14 +287,14 @@ export default class AgentAnimation {
         onParamChange: ({ state }) => {
           state.frequency = Math.max(state.frequency, 0);
         },
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             const { emitted, kinetic } = physics.computePhotoelectric({ frequency: state.frequency, threshold: state.threshold });
@@ -316,14 +331,14 @@ export default class AgentAnimation {
           { id: 'angleA', label: 'Polariseur A (°)', min: -90, max: 90, step: 5, value: state.angleA, format: format('°', 0) },
           { id: 'angleB', label: 'Polariseur B (°)', min: -90, max: 90, step: 5, value: state.angleB, format: format('°', 0) },
         ],
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             const { correlation } = physics.computeIntricationCorrelation({ angleA: state.angleA, angleB: state.angleB });
@@ -360,14 +375,14 @@ export default class AgentAnimation {
           { id: 'b', label: 'b (°)', min: -90, max: 90, step: 5, value: state.b, format: format('°', 0) },
           { id: 'bPrime', label: "b' (°)", min: -90, max: 90, step: 5, value: state.bPrime, format: format('°', 0) },
         ],
-        sketch: ({ p, state, physics }) => {
+        sketch: ({ p, state, physics, container }) => {
           p.setup = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.createCanvas(parent.offsetWidth, 280);
+            const canvas = p.createCanvas(canvasWidth(container), 280);
+            canvas.style('width', '100%');
+            if (canvas.elt && canvas.elt.parentElement !== container) container.appendChild(canvas.elt);
           };
           p.windowResized = () => {
-            const parent = p._userNode.parentElement || p._userNode;
-            p.resizeCanvas(parent.offsetWidth, 280);
+            p.resizeCanvas(canvasWidth(container), 280);
           };
           p.draw = () => {
             const { S, classicalLimit } = physics.computeBellCHSH({

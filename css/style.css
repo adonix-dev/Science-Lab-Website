@@ -320,3 +320,5 @@ a {
     font-size: clamp(2.5rem, 10vw, 4rem);
   }
 }
+
+.animation-error { padding: 2rem 1.5rem; text-align: center; color: var(--accent-color); border: 1px solid rgba(58, 215, 255, 0.2); border-radius: 18px; }
